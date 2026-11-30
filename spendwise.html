@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendWise</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/1170/1170678.png">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1c1c27;
+            --border: rgba(255,255,255,0.07);
+            --accent: #7c6af5;
+            --accent2: #f5a623;
+            --accent3: #38e8c0;
+            --text: #f0effe;
+            --muted: #7b7a8e;
+            --danger: #f55c5c;
+            --success: #38e8a0;
+            --card-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* NOISE OVERLAY */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.4;
+        }
+
+        /* GLOW BLOBS */
+        .blob1, .blob2, .blob3 {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+            animation: floatBlob 8s ease-in-out infinite;
+        }
+        .blob1 {
+            width: 400px; height: 400px;
+            background: rgba(124,106,245,0.12);
+            top: -100px; left: -100px;
+        }
+        .blob2 {
+            width: 300px; height: 300px;
+            background: rgba(245,166,35,0.08);
+            bottom: 100px; right: -50px;
+            animation-delay: -3s;
+        }
+        .blob3 {
+            width: 250px; height: 250px;
+            background: rgba(56,232,192,0.07);
+            top: 50%; left: 50%;
+            animation-delay: -6s;
+        }
+
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(20px, -30px) scale(1.05); }
+            66% { transform: translate(-15px, 20px) scale(0.95); }
+        }
+
+        /* ========== AUTH SCREEN ========== */
+        #auth {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--card-shadow), 0 0 0 1px rgba(124,106,245,0.1);
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .auth-logo .logo-icon {
+            width: 48px; height: 48px;
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+        }
+        .auth-logo h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .auth-logo span { color: var(--accent); }
+
+        .auth-tagline {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+
+        .tab-switcher {
+            display: flex;
+            background: var(--surface2);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 28px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 9px;
+            transition: all 0.25s;
+        }
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 16px rgba(124,106,245,0.4);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 13px 16px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-group input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124,106,245,0.15);
+        }
+        .input-group input::placeholder { color: var(--muted); }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s;
+            letter-spacing: 0.3px;
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,106,245,0.5); }
+        .btn-primary:hover::after { opacity: 1; }
+        .btn-primary:active { transform: translateY(0); }
+
+        /* ========== APP ========== */
+        #app { display: none; position: relative; z-index: 10; }
+
+        /* SIDEBAR */
+        .layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 32px 20px;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+            padding: 0 8px;
+        }
+        .sidebar-logo .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+        }
+        .sidebar-logo h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .nav-section {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0 8px;
+            margin-bottom: 8px;
+            margin-top: 20px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin-bottom: 2px;
+        }
+        .nav-item:hover { background: var(--surface2); color: var(--text); }
+        .nav-item.active { background: rgba(124,106,245,0.15); color: var(--accent); }
+        .nav-item .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--surface2);
+            border-radius: 12px;
+        }
+        .avatar {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--accent), var(--accent3));
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .user-name { font-size: 13px; font-weight: 500; flex: 1; }
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            border-radius: 6px;
+            transition: color 0.2s;
+        }
+        .logout-btn:hover { color: var(--danger); }
+
+        /* MAIN CONTENT */
+        .main {
+            padding: 32px;
+            overflow-y: auto;
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+        .page-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .page-subtitle {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* STATS GRID */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px 24px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease both;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+        .stat-card.purple::before { background: linear-gradient(90deg, var(--accent), #a78bfa); }
+        .stat-card.amber::before { background: linear-gradient(90deg, var(--accent2), #fbd07c); }
+        .stat-card.teal::before { background: linear-gradient(90deg, var(--accent3), #67f0d8); }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+        .stat-value {
+            font-family: 'Syne', sans-serif;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .stat-icon {
+            position: absolute;
+            top: 20px; right: 20px;
+            font-size: 28px;
+            opacity: 0.2;
+        }
+        .stat-change {
+            font-size: 12px;
+            margin-top: 6px;
+            color: var(--success);
+        }
+
+        /* CONTENT GRID */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 20px;
+        }
+
+        /* ADD EXPENSE CARD */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px;
+            animation: fadeIn 0.5s ease both;
+        }
+
+        .card-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .form-grid .full { grid-column: 1 / -1; }
+
+        .form-input {
+            padding: 12px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124,106,245,0.12);
+        }
+        .form-input::placeholder { color: var(--muted); }
+
+        .category-select {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .cat-chip {
+            padding: 8px 4px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--muted);
+        }
+        .cat-chip:hover { border-color: var(--accent); color: var(--text); }
+        .cat-chip.selected {
+            background: rgba(124,106,245,0.2);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .cat-chip .cat-emoji { font-size: 18px; display: block; margin-bottom: 3px; }
+
+        .form-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            margin-top: 14px;
+            display: block;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-family: 'Syne', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .add-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,106,245,0.4); }
+
+        /* CHART CARD */
+        .chart-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+        #chart { max-height: 200px; margin: auto; }
+
+        /* LEGEND */
+        .legend { margin-top: 16px; }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+        .legend-item:last-child { border-bottom: none; }
+        .legend-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .legend-name { display: flex; align-items: center; color: var(--muted); }
+        .legend-amount { font-weight: 600; font-family: 'Syne', sans-serif; }
+
+        /* TRANSACTIONS */
+        .transactions-list { margin-top: 20px; }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .section-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .filter-pills {
+            display: flex;
+            gap: 6px;
+        }
+        .pill {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.2s;
+        }
+        .pill.active {
+            background: rgba(124,106,245,0.2);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .tx-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            background: var(--surface2);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            animation: fadeIn 0.3s ease both;
+        }
+        .tx-item:hover { border-color: var(--border); transform: translateX(3px); }
+
+        .tx-icon {
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .tx-info { flex: 1; }
+        .tx-name { font-size: 14px; font-weight: 500; }
+        .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .tx-amount {
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--danger);
+        }
+        .tx-delete {
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            opacity: 0;
+        }
+        .tx-item:hover .tx-delete { opacity: 1; }
+        .tx-delete:hover { background: rgba(245,92,92,0.15); color: var(--danger); }
+
+        /* EMPTY STATE */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--muted);
+        }
+        .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+        .empty-state p { font-size: 14px; }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            animation: toastIn 0.4s cubic-bezier(0.16,1,0.3,1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .toast.success { background: rgba(56,232,160,0.15); border: 1px solid rgba(56,232,160,0.3); color: var(--success); }
+        .toast.error { background: rgba(245,92,92,0.15); border: 1px solid rgba(245,92,92,0.3); color: var(--danger); }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar {
+                height: auto;
+                position: relative;
+                flex-direction: row;
+                align-items: center;
+                padding: 16px 20px;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+            .sidebar-logo { margin-bottom: 0; }
+            .nav-section { display: none; }
+            .sidebar-footer { margin-top: 0; padding-top: 0; border-top: none; }
+            .content-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .main { padding: 16px; }
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="blob1"></div>
+<div class="blob2"></div>
+<div class="blob3"></div>
+
+<!-- ========== AUTH ========== -->
+<div id="auth">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="logo-icon">💸</div>
+            <h1>Spend<span>Wise</span></h1>
+        </div>
+        <p class="auth-tagline">Track every rupee, own every decision. Your money, your clarity.</p>
+
+        <div class="tab-switcher">
+            <button class="tab-btn active" onclick="switchTab('login')">Sign In</button>
+            <button class="tab-btn" onclick="switchTab('signup')">Create Account</button>
+        </div>
+
+        <div class="input-group">
+            <label>Username</label>
+            <input type="text" id="username" placeholder="your_username">
+        </div>
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="••••••••">
+        </div>
+
+        <div id="confirm-group" class="input-group" style="display:none">
+            <label>Confirm Password</label>
+            <input type="password" id="confirm" placeholder="••••••••">
+        </div>
+
+        <button class="btn-primary" id="auth-btn" onclick="handleAuth()">Sign In →</button>
+    </div>
+</div>
+
+<!-- ========== APP ========== -->
+<div id="app">
+    <div class="layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">💸</div>
+                <h2>SpendWise</h2>
+            </div>
+
+            <div class="nav-section">Menu</div>
+            <div class="nav-item active" onclick="setPage('dashboard')">
+                <span class="nav-icon">🏠</span> Dashboard
+            </div>
+            <div class="nav-item" onclick="setPage('analytics')">
+                <span class="nav-icon">📊</span> Analytics
+            </div>
+
+            <div class="nav-section">Settings</div>
+            <div class="nav-item" onclick="exportData()">
+                <span class="nav-icon">📤</span> Export CSV
+            </div>
+            <div class="nav-item" onclick="clearAll()">
+                <span class="nav-icon">🗑️</span> Clear All
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="avatar" id="user-avatar">U</div>
+                    <span class="user-name" id="user-display">User</span>
+                    <button class="logout-btn" onclick="logout()" title="Logout">↩</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+
+            <!-- DASHBOARD PAGE -->
+            <div id="page-dashboard">
+                <div class="page-header">
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-subtitle" id="greeting">Good morning! Here's your spending overview.</p>
+                </div>
+
+                <!-- STATS -->
+                <div class="stats-grid">
+                    <div class="stat-card purple">
+                        <div class="stat-label">Total Spent</div>
+                        <div class="stat-value">₹<span id="total-amount">0</span></div>
+                        <div class="stat-change" id="today-stat">↗ ₹0 today</div>
+                        <div class="stat-icon">💰</div>
+                    </div>
+                    <div class="stat-card amber">
+                        <div class="stat-label">Transactions</div>
+                        <div class="stat-value" id="tx-count">0</div>
+                        <div class="stat-change" id="week-stat">this month</div>
+                        <div class="stat-icon">📋</div>
+                    </div>
+                    <div class="stat-card teal">
+                        <div class="stat-label">Top Category</div>
+                        <div class="stat-value" id="top-cat" style="font-size:18px">—</div>
+                        <div class="stat-change" id="top-cat-amount">—</div>
+                        <div class="stat-icon">🏆</div>
+                    </div>
+                </div>
+
+                <!-- CONTENT GRID -->
+                <div class="content-grid">
+                    <div>
+                        <!-- ADD EXPENSE -->
+                        <div class="card" style="margin-bottom:20px">
+                            <div class="card-title">✦ Add Expense</div>
+
+                            <div class="form-grid">
+                                <div>
+                                    <span class="form-label">Expense Name</span>
+                                    <input type="text" class="form-input" id="name" placeholder="e.g. Uber to office">
+                                </div>
+                                <div>
+                                    <span class="form-label">Amount (₹)</span>
+                                    <input type="number" class="form-input" id="amount" placeholder="0.00">
+                                </div>
+                                <div>
+                                    <span class="form-label">Date</span>
+                                    <input type="date" class="form-input" id="date">
+                                </div>
+                                <div>
+                                    <span class="form-label">Note (optional)</span>
+                                    <input type="text" class="form-input" id="note" placeholder="Any detail...">
+                                </div>
+                            </div>
+
+                            <span class="form-label">Category</span>
+                            <div class="category-select" id="cat-grid">
+                                <div class="cat-chip" onclick="selectCat(this,'Food')"><span class="cat-emoji">🍔</span>Food</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Transport')"><span class="cat-emoji">🚗</span>Transport</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Shopping')"><span class="cat-emoji">🛍️</span>Shopping</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Health')"><span class="cat-emoji">💊</span>Health</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Bills')"><span class="cat-emoji">📄</span>Bills</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Entertainment')"><span class="cat-emoji">🎬</span>Fun</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Education')"><span class="cat-emoji">📚</span>Study</div>
+                                <div class="cat-chip" onclick="selectCat(this,'Other')"><span class="cat-emoji">📦</span>Other</div>
+                            </div>
+                            <input type="hidden" id="category" value="">
+
+                            <button class="add-btn" onclick="addExpense()">
+                                <span>＋</span> Add Expense
+                            </button>
+                        </div>
+
+                        <!-- TRANSACTIONS -->
+                        <div class="card">
+                            <div class="section-header">
+                                <span class="section-title">Recent Transactions</span>
+                                <div class="filter-pills">
+                                    <button class="pill active" onclick="filterTx('all',this)">All</button>
+                                    <button class="pill" onclick="filterTx('week',this)">Week</button>
+                                    <button class="pill" onclick="filterTx('month',this)">Month</button>
+                                </div>
+                            </div>
+                            <div id="tx-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- CHART -->
+                    <div class="chart-card">
+                        <div class="card-title">📊 Spending by Category</div>
+                        <canvas id="chart"></canvas>
+                        <div class="legend" id="legend"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS PAGE -->
+            <div id="page-analytics" style="display:none">
+                <div class="page-header">
+                    <h1 class="page-title">Analytics</h1>
+                    <p class="page-subtitle">Deep dive into your spending patterns.</p>
+                </div>
+                <div class="card">
+                    <div class="card-title">📈 Monthly Trend</div>
+                    <canvas id="bar-chart" style="max-height:300px"></canvas>
+                </div>
+                <div class="card" style="margin-top:20px">
+                    <div class="card-title">📋 All Transactions</div>
+                    <div id="all-tx-list"></div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script>
+let expenses = [];
+let currentUser = "";
+let donutChart, barChart;
+let selectedCat = "";
+let currentFilter = "all";
+let currentPage = "dashboard";
+
+// ---- CATEGORY COLORS ----
+const catColors = {
+    Food: '#f55c5c',
+    Transport: '#7c6af5',
+    Shopping: '#f5a623',
+    Health: '#38e8c0',
+    Bills: '#a78bfa',
+    Entertainment: '#f472b6',
+    Education: '#60a5fa',
+    Other: '#94a3b8'
+};
+
+const catEmoji = {
+    Food:'🍔', Transport:'🚗', Shopping:'🛍️',
+    Health:'💊', Bills:'📄', Entertainment:'🎬',
+    Education:'📚', Other:'📦'
+};
+
+// ---- AUTH ----
+let authMode = 'login';
+function switchTab(mode) {
+    authMode = mode;
+    document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (mode==='login'?i===0:i===1)));
+    document.getElementById('confirm-group').style.display = mode === 'signup' ? 'block' : 'none';
+    document.getElementById('auth-btn').textContent = mode === 'login' ? 'Sign In →' : 'Create Account →';
+}
+
+function handleAuth() {
+    if (authMode === 'login') login(); else signup();
+}
+
+function signup() {
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value;
+    const conf = document.getElementById("confirm").value;
+    if (!user || !pass) return showToast("Fill all fields!", 'error');
+    if (pass !== conf) return showToast("Passwords don't match!", 'error');
+    if (localStorage.getItem("user_" + user)) return showToast("Username taken!", 'error');
+    localStorage.setItem("user_" + user, pass);
+    showToast("Account created! Sign in.", 'success');
+    switchTab('login');
+}
+
+function login() {
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value;
+    const storedPass = localStorage.getItem("user_" + user);
+    if (storedPass === pass) {
+        currentUser = user;
+        document.getElementById("auth").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        document.getElementById("user-display").textContent = user;
+        document.getElementById("user-avatar").textContent = user[0].toUpperCase();
+        setGreeting();
+        document.getElementById('date').valueAsDate = new Date();
+        loadData();
+    } else {
+        showToast("Invalid credentials!", 'error');
+    }
+}
+
+function logout() {
+    document.getElementById("auth").style.display = "flex";
+    document.getElementById("app").style.display = "none";
+    currentUser = "";
+    expenses = [];
+}
+
+// ---- NAVIGATION ----
+function setPage(page) {
+    currentPage = page;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    document.getElementById('page-dashboard').style.display = page === 'dashboard' ? 'block' : 'none';
+    document.getElementById('page-analytics').style.display = page === 'analytics' ? 'block' : 'none';
+    if (page === 'analytics') renderAnalytics();
+}
+
+function setGreeting() {
+    const h = new Date().getHours();
+    const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greeting').textContent = `${greet}, ${currentUser}! Here's your spending overview.`;
+}
+
+// ---- DATA ----
+function loadData() {
+    const data = localStorage.getItem("expenses_" + currentUser);
+    if (data) expenses = JSON.parse(data);
+    render();
+}
+
+function saveData() {
+    localStorage.setItem("expenses_" + currentUser, JSON.stringify(expenses));
+}
+
+// ---- CATEGORY SELECT ----
+function selectCat(el, cat) {
+    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedCat = cat;
+    document.getElementById('category').value = cat;
+}
+
+// ---- ADD ----
+function addExpense() {
+    const name = document.getElementById("name").value.trim();
+    const amount = Number(document.getElementById("amount").value);
+    const date = document.getElementById("date").value;
+    const note = document.getElementById("note").value.trim();
+    const category = selectedCat;
+    if (!name || !amount || !category || !date) return showToast("Please fill name, amount, category & date!", 'error');
+    expenses.unshift({ name, amount, category, date, note, id: Date.now() });
+    saveData();
+    render();
+    // Reset
+    document.getElementById("name").value = '';
+    document.getElementById("amount").value = '';
+    document.getElementById("note").value = '';
+    document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('selected'));
+    selectedCat = '';
+    showToast(`₹${amount} added — ${name}`, 'success');
+}
+
+// ---- DELETE ----
+function deleteExpense(id) {
+    expenses = expenses.filter(e => e.id !== id);
+    saveData();
+    render();
+    showToast("Expense removed", 'success');
+}
+
+// ---- FILTER ----
+function filterTx(f, el) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    renderTxList();
+}
+
+function getFilteredExpenses() {
+    const now = new Date();
+    return expenses.filter(e => {
+        if (currentFilter === 'all') return true;
+        const d = new Date(e.date);
+        if (currentFilter === 'week') {
+            const diff = (now - d) / (1000 * 60 * 60 * 24);
+            return diff <= 7;
+        }
+        if (currentFilter === 'month') {
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }
+    });
+}
+
+// ---- RENDER ----
+function render() {
+    renderStats();
+    renderTxList();
+    renderChart();
+}
+
+function renderStats() {
+    const total = expenses.reduce((s, e) => s + e.amount, 0);
+    document.getElementById('total-amount').textContent = total.toLocaleString('en-IN');
+    document.getElementById('tx-count').textContent = expenses.length;
+
+    const today = new Date().toISOString().split('T')[0];
+    const todayTotal = expenses.filter(e => e.date === today).reduce((s,e) => s+e.amount, 0);
+    document.getElementById('today-stat').textContent = `↗ ₹${todayTotal.toLocaleString('en-IN')} today`;
+
+    // Top category
+    const catTotals = {};
+    expenses.forEach(e => catTotals[e.category] = (catTotals[e.category]||0) + e.amount);
+    const sorted = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+    if (sorted.length) {
+        document.getElementById('top-cat').textContent = `${catEmoji[sorted[0][0]]||'📦'} ${sorted[0][0]}`;
+        document.getElementById('top-cat-amount').textContent = `₹${sorted[0][1].toLocaleString('en-IN')} spent`;
+    }
+}
+
+function renderTxList() {
+    const list = document.getElementById('tx-list');
+    const filtered = getFilteredExpenses();
+    if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state"><div class="empty-icon">💸</div><p>No expenses yet. Add your first one!</p></div>`;
+        return;
+    }
+    list.innerHTML = filtered.map(e => `
+        <div class="tx-item">
+            <div class="tx-icon" style="background:${catColors[e.category]||'#7b7a8e'}22">
+                ${catEmoji[e.category]||'📦'}
+            </div>
+            <div class="tx-info">
+                <div class="tx-name">${e.name}</div>
+                <div class="tx-meta">${e.category} · ${formatDate(e.date)}${e.note ? ' · '+e.note : ''}</div>
+            </div>
+            <div class="tx-amount">−₹${e.amount.toLocaleString('en-IN')}</div>
+            <button class="tx-delete" onclick="deleteExpense(${e.id})">✕</button>
+        </div>
+    `).join('');
+}
+
+function renderChart() {
+    const catTotals = {};
+    expenses.forEach(e => catTotals[e.category] = (catTotals[e.category]||0) + e.amount);
+    const labels = Object.keys(catTotals);
+    const values = Object.values(catTotals);
+    const colors = labels.map(l => catColors[l] || '#94a3b8');
+
+    const ctx = document.getElementById('chart').getContext('2d');
+    if (donutChart) donutChart.destroy();
+
+    if (!labels.length) {
+        document.getElementById('legend').innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No data yet</p>';
+        return;
+    }
+
+    donutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors.map(c => c + 'cc'),
+                borderColor: colors,
+                borderWidth: 2,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            cutout: '68%',
+            plugins: { legend: { display: false } },
+            animation: { animateScale: true }
+        }
+    });
+
+    // Custom legend
+    const total = values.reduce((a,b)=>a+b,0);
+    document.getElementById('legend').innerHTML = labels.map((l,i) => `
+        <div class="legend-item">
+            <span class="legend-name">
+                <span class="legend-dot" style="background:${colors[i]}"></span>
+                ${catEmoji[l]||''} ${l}
+            </span>
+            <span>
+                <span style="font-size:11px;color:var(--muted);margin-right:8px">${Math.round(values[i]/total*100)}%</span>
+                <span class="legend-amount">₹${values[i].toLocaleString('en-IN')}</span>
+            </span>
+        </div>
+    `).join('');
+}
+
+function renderAnalytics() {
+    // Bar chart — last 6 months
+    const months = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push({ label: d.toLocaleString('default', { month: 'short' }), year: d.getFullYear(), month: d.getMonth() });
+    }
+    const monthTotals = months.map(m => expenses.filter(e => {
+        const d = new Date(e.date);
+        return d.getMonth() === m.month && d.getFullYear() === m.year;
+    }).reduce((s,e)=>s+e.amount,0));
+
+    const bCtx = document.getElementById('bar-chart').getContext('2d');
+    if (barChart) barChart.destroy();
+    barChart = new Chart(bCtx, {
+        type: 'bar',
+        data: {
+            labels: months.map(m => m.label),
+            datasets: [{
+                label: 'Spending (₹)',
+                data: monthTotals,
+                backgroundColor: 'rgba(124,106,245,0.7)',
+                borderColor: '#7c6af5',
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            plugins: { legend: { labels: { color: '#f0effe' } } },
+            scales: {
+                x: { ticks: { color: '#7b7a8e' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                y: { ticks: { color: '#7b7a8e' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+        }
+    });
+
+    // All transactions
+    const allList = document.getElementById('all-tx-list');
+    if (!expenses.length) {
+        allList.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>No transactions yet.</p></div>`;
+        return;
+    }
+    allList.innerHTML = expenses.map(e => `
+        <div class="tx-item">
+            <div class="tx-icon" style="background:${catColors[e.category]||'#7b7a8e'}22">${catEmoji[e.category]||'📦'}</div>
+            <div class="tx-info">
+                <div class="tx-name">${e.name}</div>
+                <div class="tx-meta">${e.category} · ${formatDate(e.date)}</div>
+            </div>
+            <div class="tx-amount">−₹${e.amount.toLocaleString('en-IN')}</div>
+            <button class="tx-delete" onclick="deleteExpense(${e.id})">✕</button>
+        </div>
+    `).join('');
+}
+
+// ---- UTILS ----
+function formatDate(d) {
+    if (!d) return '';
+    return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function showToast(msg, type='success') {
+    const old = document.querySelector('.toast');
+    if (old) old.remove();
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<span>${type==='success'?'✓':'✕'}</span> ${msg}`;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+
+function exportData() {
+    if (!expenses.length) return showToast("No data to export!", 'error');
+    const csv = ['Name,Amount,Category,Date,Note',
+        ...expenses.map(e => `"${e.name}",${e.amount},"${e.category}","${e.date}","${e.note||''}"`)
+    ].join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = `spendwise_${currentUser}.csv`;
+    a.click();
+    showToast("CSV exported!", 'success');
+}
+
+function clearAll() {
+    if (!expenses.length) return showToast("Nothing to clear!", 'error');
+    if (confirm("Delete all expenses? This can't be undone.")) {
+        expenses = [];
+        saveData();
+        render();
+        showToast("All cleared.", 'success');
+    }
+}
+
+// Set today's date on load
+window.onload = () => {
+    document.getElementById('date').valueAsDate = new Date();
+};
+</script>
+</body>
+</html>
